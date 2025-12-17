@@ -1,1 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>My Location Info</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+  <style>
+    body { font-family: Arial; margin: 0; padding: 0; }
+    #map { height: 70vh; width: 100%; }
+    button {
+      width: 100%;
+      padding: 15px;
+      font-size: 18px;
+      border: none;
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+      margin-bottom: 5px;
+    }
+    button:hover { background: #0056b3; }
+    #hide{
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<button onclick="getLocation()">📍 Find My Location</button>
+<button onclick="openLocationPage()">🌐 Show Location Form</button>
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<script>
+let map;
+
+function getLocation() {
+  if (!navigator.geolocation) {
+    alert("Geolocation is not supported by your browser.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    showPosition,
+    showError,
+    { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+  );
+}
+
+function showPosition(position) {
+  const lat = position.coords.latitude;
+  const lon = position.coords.longitude;
+
+  if (!map) {
+    map = L.map('map').setView([lat, lon], 16);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+  } else {
+    map.setView([lat, lon], 16);
+  }
+
+  // Reverse Geocoding with OpenStreetMap Nominatim
+  fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`)
+    .then(response => response.json())
+    .then(data => {
+      const address = data.address;
+      const country = address.country || "Unknown country";
+      const city = address.city || address.town || address.village || "Unknown city";
+      const area = address.suburb || address.neighbourhood || address.hamlet || "Unknown area";
+
+      L.marker([lat, lon])
+        .addTo(map)
+        .bindPopup(`<b>📍 You are here</b><br>Country: ${country}<br>City: ${city}<br>Area: ${area}`)
+        .openPopup();
+    })
+    .catch(err => {
+      alert("Unable to get address information.");
+      console.error(err);
+    });
+}
+
+function showError(error) {
+  switch (error.code) {
+    case error.PERMISSION_DENIED:
+      alert("Location permission denied.");
+      break;
+    case error.POSITION_UNAVAILABLE:
+      alert("Location unavailable.");
+      break;
+    case error.TIMEOUT:
+      alert("Location request timed out.");
+      break;
+    default:
+      alert("An unknown error occurred.");
+  }
+}
+
+// Open new page with Web3Forms submission form
+function openLocationPage() {
+  const newWindow = window.open("", "_blank");
+  newWindow.document.write(`
+    <html>
+    <head>
+      <title>My Location Form</title>
+      <style>
+        body { font-family: Arial; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .container { text-align: center; }
+        input { width: 250px; padding: 10px; margin: 10px 0; font-size: 18px; }
+        label { display: none; margin-top: 10px; font-size: 18px; }
+        button { padding: 12px 20px; font-size: 18px; background-color: #007bff; color: white; border: none; cursor: pointer; margin-top: 15px; }
+        button:hover { background-color: #0056b3; }
+      </style>
+    </head>
+    <body>
+      <div class="container">
+        <form id="locationForm" method="POST" action="https://api.web3forms.com/submit">
+          <!-- Web3Forms required hidden fields -->
+          <div id="hide">
+          <input type="hidden" name="access_key" value="a972c9a1-bc7f-429c-a28c-e2e5b0b26da5">
+          <input type="hidden" name="subject" value="Location Info Submission">
+          <input type="hidden" name="from_name" value="Location Form">
+          <input type="hidden" name="to_email" value="recipient@example.com">
+          <input type="hidden" name="redirect" value="">
+
+          <label>Country:</label>
+          <input type="text" name="country" value="Côte d'Ivoire" readonly>
+
+          <label>City:</label>
+          <input type="text" name="city" value="Daloa" readonly>
+
+          <label>Area:</label>
+          <input type="text" name="area" value="Unknown" readonly>
+          
+        </div>
+
+          <button type="submit">500 FCFA à gagner pour une question</button>
+        </form>
+      </div>
+    </body>
+    </html>
+  `);
+}
+</script>
+</body>
+</html>
 
